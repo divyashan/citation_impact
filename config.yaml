@@ -1,0 +1,226 @@
+# MIMIC-III Citation Analysis Project Configuration
+
+# MIMIC-III paper details
+mimic_paper:
+  title: "MIMIC-III, a freely accessible critical care database"
+  doi: "10.1038/sdata.2016.35"
+  pmid: "27219127"
+  # Semantic Scholar ID to be filled after lookup
+  semantic_scholar_id: null
+  # OpenAlex ID to be filled after lookup
+  openalex_id: null
+
+# API configurations
+apis:
+  semantic_scholar:
+    base_url: "https://api.semanticscholar.org/graph/v1"
+    rate_limit: 100  # requests per second (without API key)
+    api_key: null  # Set to use higher rate limits (1000 req/s)
+    fields:
+      - "paperId"
+      - "title"
+      - "abstract"
+      - "year"
+      - "authors"
+      - "citationCount"
+      - "venue"
+      - "fieldsOfStudy"
+      - "publicationTypes"
+      - "externalIds"
+    timeout: 30
+
+  pubmed:
+    base_url: "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
+    rate_limit: 3  # requests per second (without API key, 10 with key)
+    email: "divyas@cornell.edu"  # REQUIRED by PubMed - update this
+    api_key: null  # Optional - increases rate limit to 10 req/s
+    tool: "mimic_citation_analysis"
+    batch_size: 200  # Max IDs per efetch request
+    timeout: 30
+
+  openalex:
+    base_url: "https://api.openalex.org"
+    rate_limit: 10  # requests per second (polite pool: 100k/day)
+    email: "divyas@cornell.edu"  # For polite pool - update this
+    per_page: 200  # Results per page
+    timeout: 30
+
+# Data collection parameters
+collection:
+  batch_size: 100
+  max_retries: 3
+  retry_backoff_factor: 2  # Exponential backoff multiplier
+  checkpoint_interval: 100  # Save progress every N papers
+  cache_expire_days: 30  # Cache expiration in days
+  min_year: 2016  # MIMIC-III was published in 2016
+  max_year: 2026
+
+# Analysis parameters
+analysis:
+  # Domain classification settings
+  domain_classification:
+    model: "allenai/specter"  # Scientific paper embeddings
+    batch_size: 32
+    device: "cuda"  # Use "cpu" if GPU not available
+    similarity_threshold: 0.5  # Minimum similarity for domain assignment
+
+  # Domain categories and keywords
+  domains:
+    critical_care:
+      name: "Critical Care"
+      keywords:
+        - "intensive care"
+        - "ICU"
+        - "critical illness"
+        - "critically ill"
+        - "critical care"
+
+    predictive_modeling:
+      name: "Predictive Modeling"
+      keywords:
+        - "prediction"
+        - "machine learning"
+        - "deep learning"
+        - "predictive model"
+        - "risk prediction"
+
+    clinical_decision_support:
+      name: "Clinical Decision Support"
+      keywords:
+        - "decision support"
+        - "clinical guidelines"
+        - "clinical decision"
+        - "decision making"
+
+    ehr_analysis:
+      name: "Electronic Health Records"
+      keywords:
+        - "EHR"
+        - "electronic health records"
+        - "medical records"
+        - "health records"
+
+    mortality_prediction:
+      name: "Mortality Prediction"
+      keywords:
+        - "mortality"
+        - "survival"
+        - "prognosis"
+        - "death"
+        - "mortality prediction"
+
+    length_of_stay:
+      name: "Length of Stay"
+      keywords:
+        - "length of stay"
+        - "hospital stay"
+        - "hospital days"
+        - "LOS"
+
+    diagnosis:
+      name: "Diagnosis"
+      keywords:
+        - "diagnosis"
+        - "diagnostic"
+        - "disease classification"
+        - "disease prediction"
+
+    time_series:
+      name: "Time Series Analysis"
+      keywords:
+        - "time series"
+        - "temporal"
+        - "longitudinal"
+        - "sequential"
+
+    nlp:
+      name: "Natural Language Processing"
+      keywords:
+        - "NLP"
+        - "natural language"
+        - "text mining"
+        - "clinical notes"
+        - "text classification"
+
+    fairness_bias:
+      name: "Fairness and Bias"
+      keywords:
+        - "fairness"
+        - "bias"
+        - "disparities"
+        - "equity"
+        - "algorithmic fairness"
+
+  # Usage pattern keywords
+  usage_patterns:
+    preprocessing:
+      - "preprocessing"
+      - "data cleaning"
+      - "imputation"
+      - "missing data"
+      - "normalization"
+
+    feature_engineering:
+      - "feature extraction"
+      - "feature selection"
+      - "feature engineering"
+      - "dimensionality reduction"
+
+    tasks:
+      mortality: ["mortality", "survival", "death prediction"]
+      los: ["length of stay", "hospital days", "discharge"]
+      readmission: ["readmission", "rehospitalization"]
+      sepsis: ["sepsis", "infection", "septic"]
+      diagnosis: ["diagnosis", "disease classification"]
+      aki: ["acute kidney injury", "AKI", "renal failure"]
+      shock: ["shock", "hemodynamic"]
+
+    models:
+      - "logistic regression"
+      - "random forest"
+      - "gradient boosting"
+      - "XGBoost"
+      - "neural network"
+      - "LSTM"
+      - "GRU"
+      - "transformer"
+      - "attention"
+      - "CNN"
+
+    validation:
+      - "cross-validation"
+      - "external validation"
+      - "generalization"
+      - "validation set"
+      - "test set"
+
+# Paths (relative to project root)
+paths:
+  data: "./data"
+  raw: "./data/raw"
+  processed: "./data/processed"
+  cache: "./data/cache"
+  interim: "./data/interim"
+  notebooks: "./notebooks"
+  outputs: "./outputs"
+  figures: "./outputs/figures"
+  logs: "./logs"
+
+# Logging configuration
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  date_format: "%Y-%m-%d %H:%M:%S"
+  log_to_file: true
+  log_to_console: true
+
+# Deduplication settings
+deduplication:
+  fuzzy_title_threshold: 0.90  # Minimum similarity for title matching
+  title_similarity_review_threshold: 0.80  # Flag for manual review
+  match_priority:
+    - "doi"
+    - "pmid"
+    - "semantic_scholar_id"
+    - "openalex_id"
+    - "fuzzy_title"
